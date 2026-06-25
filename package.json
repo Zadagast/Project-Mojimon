@@ -1,0 +1,15 @@
+{
+  "name": "project-mojimon",
+  "version": "1.0.0",
+  "description": "Multiplayer Top-down 3D Voxel Game using Babylon.js and Colyseus",
+  "scripts": {
+    "install-all": "npm install && npm install --prefix server && npm install --prefix client",
+    "dev": "concurrently \"npm run dev --prefix server\" \"npm run dev --prefix client\"",
+    "build-all": "npm run build --prefix server && npm run build --prefix client",
+    "gui": "npm install --prefix gui && npm start --prefix gui",
+    "gui:build": "npm install --prefix gui && npm run build --prefix gui"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

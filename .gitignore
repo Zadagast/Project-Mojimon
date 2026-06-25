@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+client/dist/
+server/dist/
+gui/dist/
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+Thumbs.db
+.DS_Store
+desktop.ini
+
+# Environment variables
+.env
+.env.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Electron packager output
+gui/dist/
+
+# Gemini agent artifacts
+.agents/
+.gemini/

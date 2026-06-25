@@ -1,0 +1,19 @@
+{
+  "name": "voxel-game-client",
+  "version": "1.0.0",
+  "description": "Babylon.js client for top-down 3D voxel game",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@babylonjs/core": "^7.5.0",
+    "colyseus.js": "^0.15.22"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.5",
+    "vite": "^5.2.10"
+  }
+}

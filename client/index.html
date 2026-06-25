@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>3D Voxel Multiplayer Sandbox</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Plus+Jakarta+Sans:wght@300;400;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <!-- 3D Render Canvas -->
+    <canvas id="renderCanvas"></canvas>
+
+    <!-- Glassmorphic HUD Controls Overlay -->
+    <div id="hud-container">
+      <header>
+        <span class="logo-dot"></span>
+        <h1>VOXEL SANDBOX</h1>
+      </header>
+
+      <div class="hud-card">
+        <h3>Controls</h3>
+        <ul>
+          <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <span>Move Character</span></li>
+          <li><kbd class="mouse-btn">Right Click + Drag</kbd> <span>Rotate Camera</span></li>
+          <li><kbd class="mouse-btn">Mouse Wheel</kbd> <span>Zoom to Neck Pivot</span></li>
+        </ul>
+      </div>
+
+      <div class="hud-card">
+        <h3>Players Online (<span id="player-count">0</span>)</h3>
+        <ul id="players-list">
+          <!-- Populated dynamically -->
+        </ul>
+      </div>
+      
+      <div id="connection-status" class="status-connecting">
+        Connecting to server...
+      </div>
+    </div>
+
+    <!-- Connection / Nickname Form Overlay -->
+    <div id="login-overlay">
+      <div class="login-box">
+        <h2>Enter Voxel World</h2>
+        <p>A server-authoritative multiplayer playground.</p>
+        <form id="login-form">
+          <input type="text" id="nickname" placeholder="Your Nickname" maxlength="12" required value="VoxelHero" />
+          <div class="gender-selector">
+            <label>Select Avatar Style</label>
+            <div class="gender-options">
+              <button type="button" id="gender-male" class="gender-btn active" data-gender="male">Male Style</button>
+              <button type="button" id="gender-female" class="gender-btn" data-gender="female">Female Style</button>
+            </div>
+          </div>
+          <button type="submit">Join Server</button>
+        </form>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

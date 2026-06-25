@@ -1,0 +1,14 @@
+{
+  "name": "mojimon-server-gui",
+  "version": "1.0.0",
+  "description": "Server Control GUI for Project Mojimon",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-packager . --out=dist --overwrite"
+  },
+  "devDependencies": {
+    "electron": "^30.0.1",
+    "electron-packager": "^17.1.2"
+  }
+}

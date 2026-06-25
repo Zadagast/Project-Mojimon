@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mojimon Server Control Panel</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- Import Orbitron and Outfit fonts for gaming/tech aesthetic -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+</head>
+<body>
+  <!-- Custom Titlebar for frameless window drag -->
+  <header class="titlebar">
+    <div class="titlebar-logo">
+      <span class="logo-voxel">■</span>
+      <span class="logo-text">MOJIMON <span class="logo-subtext">SERVER CONTROLLER</span></span>
+    </div>
+    <div class="titlebar-drag-spacer"></div>
+    <div class="window-controls">
+      <button id="btn-minimize" class="control-btn-win" title="Minimize">&#8212;</button>
+      <button id="btn-close" class="control-btn-win btn-close-win" title="Close">&#10006;</button>
+    </div>
+  </header>
+
+  <main class="dashboard-container">
+    <!-- Left Sidebar: Controls & Metrics -->
+    <section class="control-panel">
+      <!-- Status Card -->
+      <div class="card status-card">
+        <div class="status-header">
+          <div class="status-indicator">
+            <span class="status-dot offline" id="server-status-dot"></span>
+            <span class="status-label" id="server-status-text">OFFLINE</span>
+          </div>
+        </div>
+        <div class="status-grid">
+          <div class="status-item">
+            <span class="item-label">Server Port</span>
+            <span class="item-value highlight-cyan">2567</span>
+          </div>
+          <div class="status-item">
+            <span class="item-label">PID</span>
+            <span class="item-value" id="server-pid">--</span>
+          </div>
+          <div class="status-item">
+            <span class="item-label">Uptime</span>
+            <span class="item-value" id="server-uptime">00:00:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card actions-card">
+        <h3>Server Controls</h3>
+        <div class="actions-grid">
+          <button id="btn-start" class="btn btn-start">
+            <span class="btn-icon">▶</span> Start Server
+          </button>
+          <button id="btn-stop" class="btn btn-stop" disabled>
+            <span class="btn-icon">■</span> Stop Server
+          </button>
+          <button id="btn-restart" class="btn btn-restart" disabled>
+            <span class="btn-icon">↻</span> Restart
+          </button>
+        </div>
+      </div>
+
+      <!-- Client Launcher Card -->
+      <div class="card client-card">
+        <h3>Game Launcher</h3>
+        <p class="card-desc">Launches Vite development server and opens client in browser.</p>
+        <button id="btn-launch-client" class="btn btn-client">
+          <span class="btn-icon">⚡</span> Launch Client
+        </button>
+        <div class="client-status">
+          <span class="item-label">Client Status</span>
+          <span class="client-badge offline" id="client-status-badge">Offline</span>
+        </div>
+      </div>
+
+
+    </section>
+
+    <!-- Right Content: Live Terminal Logs -->
+    <section class="console-panel">
+      <div class="console-header">
+        <h2>Live Logs</h2>
+        <div class="console-controls">
+          <input type="text" id="log-search" placeholder="Filter logs..." class="search-input">
+          <button id="btn-autoscroll" class="console-btn active" title="Toggle Auto-Scroll">
+            Auto-Scroll
+          </button>
+          <button id="btn-copy-logs" class="console-btn" title="Copy to Clipboard">
+            Copy
+          </button>
+          <button id="btn-clear-logs" class="console-btn" title="Clear console log history">
+            Clear
+          </button>
+        </div>
+      </div>
+      <div class="terminal-body" id="terminal-output">
+        <div class="log-line system-line">
+          <span class="log-time">[00:00:00]</span>
+          <span class="log-text">[System] Control panel initialized. Standing by.</span>
+        </div>
+      </div>
+    </section>
+  </main>
+  
+  <!-- Browser Warning Overlay -->
+  <div id="browser-warning" class="warning-overlay" style="display: none;">
+    <div class="warning-modal">
+      <div class="warning-icon">⚠️</div>
+      <h2>Desktop Mode Required</h2>
+      <p>This control panel requires system access to start, stop, and monitor the game server. It cannot run inside a sandboxed web browser.</p>
+      <div class="command-box">
+        <code>npm run gui</code>
+      </div>
+      <p class="warning-instruction">Please run the command above in your project root terminal to launch the desktop application.</p>
+    </div>
+  </div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>
