@@ -1,6 +1,28 @@
 import { Room, Client } from "colyseus";
 import { GameState, Player } from "./schema/GameState";
 
+const MAX_NAME_LENGTH = 12;
+const ALLOWED_GENDERS = ["male", "female"];
+
+// Sanitize a client-supplied display name: coerce to string, strip control
+// characters, collapse whitespace and enforce a hard length cap. Untrusted
+// clients can bypass the client-side maxlength attribute, so this must run
+// server-side.
+function sanitizeName(raw: unknown, fallback: string): string {
+  if (typeof raw !== "string") return fallback;
+  const cleaned = raw
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, MAX_NAME_LENGTH);
+  return cleaned.length > 0 ? cleaned : fallback;
+}
+
+function sanitizeGender(raw: unknown): string {
+  return typeof raw === "string" && ALLOWED_GENDERS.includes(raw) ? raw : "male";
+}
+
 export class GameRoom extends Room<GameState> {
   maxClients = 16;
 
@@ -14,10 +36,17 @@ export class GameRoom extends Room<GameState> {
     this.onMessage("input", (client, message: { inputX: number; inputZ: number; cameraYaw: number }) => {
       const player = this.state.players.get(client.sessionId);
       if (player) {
+        // Coerce to finite numbers first: a malicious client can send NaN,
+        // Infinity, or non-number types that would otherwise corrupt the
+        // authoritative movement/collision math.
+        const inputX = Number.isFinite(message?.inputX) ? (message.inputX as number) : 0;
+        const inputZ = Number.isFinite(message?.inputZ) ? (message.inputZ as number) : 0;
+        const cameraYaw = Number.isFinite(message?.cameraYaw) ? (message.cameraYaw as number) : 0;
+
         // Clamp inputs to [-1, 1] to prevent packet modification speed hacks
-        player.inputX = Math.max(-1, Math.min(1, message.inputX || 0));
-        player.inputZ = Math.max(-1, Math.min(1, message.inputZ || 0));
-        player.cameraYaw = message.cameraYaw || 0;
+        player.inputX = Math.max(-1, Math.min(1, inputX));
+        player.inputZ = Math.max(-1, Math.min(1, inputZ));
+        player.cameraYaw = cameraYaw;
       }
     });
   }
@@ -27,8 +56,8 @@ export class GameRoom extends Room<GameState> {
     
     const player = new Player();
     player.id = client.sessionId;
-    player.name = options.name || `Player_${client.sessionId.substring(0, 4)}`;
-    player.gender = options.gender || "male";
+    player.name = sanitizeName(options?.name, `Player_${client.sessionId.substring(0, 4)}`);
+    player.gender = sanitizeGender(options?.gender);
     
     // Spawn player on the North road just north of the central fountain
     player.x = (Math.random() - 0.5) * 0.8;
