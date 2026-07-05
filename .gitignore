@@ -6,6 +6,10 @@ client/dist/
 server/dist/
 gui/dist/
 
+# Test coverage
+coverage/
+**/coverage/
+
 # IDE / Editor
 .vscode/
 .idea/
