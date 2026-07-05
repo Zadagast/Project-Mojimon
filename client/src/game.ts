@@ -18,21 +18,7 @@ import {
 } from "@babylonjs/core";
 import { Client, Room } from "colyseus.js";
 import { GameState, Player } from "./rooms/schema/GameState";
-
-// Deterministic PRNG for client-side procedural generation
-class SeededRandom {
-  private seed: number;
-  constructor(seed: number) {
-    this.seed = seed;
-  }
-  next(): number {
-    this.seed = (this.seed * 1664525 + 1013904223) % 4294967296;
-    return this.seed / 4294967296;
-  }
-  nextRange(min: number, max: number): number {
-    return min + this.next() * (max - min);
-  }
-}
+import { SeededRandom } from "./util/seededRandom";
 
 interface ClientAvatar {
   root: TransformNode;
