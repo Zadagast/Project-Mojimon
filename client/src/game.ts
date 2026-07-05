@@ -1127,6 +1127,26 @@ export class Game {
 
       if (this.updateHUDCallback) this.updateHUDCallback("connected");
 
+      // Surface server-reported room errors instead of letting them pass silently.
+      this.room.onError((code: number, message?: string) => {
+        console.error(`Colyseus room error [${code}]: ${message ?? "unknown error"}`);
+        if (this.updateHUDCallback) this.updateHUDCallback("disconnected");
+      });
+
+      // Detect connection loss after a successful join (server crash, network drop).
+      // Without this the client would appear "connected" forever and never recover.
+      this.room.onLeave((code: number) => {
+        console.warn(`Left room (code ${code}).`);
+        if (this.updateHUDCallback) this.updateHUDCallback("disconnected");
+
+        // Colyseus close codes >= 1000 that are not a normal/consented close (1000)
+        // indicate an abnormal disconnect worth retrying.
+        if (code !== 1000) {
+          console.warn("Abnormal disconnect — attempting to reconnect in 5s.");
+          setTimeout(() => this.connectToServer(), 5000);
+        }
+      });
+
       // Handle players state additions/removals
       this.room.state.players.onAdd((player: Player, sessionId: string) => {
         console.log("onAdd player:", sessionId, player);
