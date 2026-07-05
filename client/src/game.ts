@@ -18,6 +18,8 @@ import {
 } from "@babylonjs/core";
 import { Client, Room } from "colyseus.js";
 import { GameState, Player } from "./rooms/schema/GameState";
+import { PLAYER_SPEED, WORLD_SEED } from "@shared/constants";
+import { computeMovementDirection, applySlidingMovement } from "@shared/movement";
 
 // Deterministic PRNG for client-side procedural generation
 class SeededRandom {
@@ -362,10 +364,27 @@ export class Game {
     return texture;
   }
 
+  private createMatteMaterial(name: string, texture: DynamicTexture): StandardMaterial {
+    const mat = new StandardMaterial(name, this.scene);
+    mat.diffuseTexture = texture;
+    mat.diffuseColor = new Color3(1.0, 1.0, 1.0);
+    mat.specularColor = new Color3(0, 0, 0);
+    return mat;
+  }
+
+  private applyThinInstances(mesh: Mesh, matrices: number[], colors: number[], castShadow: boolean = false): void {
+    mesh.thinInstanceSetBuffer("matrix", new Float32Array(matrices), 16, true);
+    mesh.thinInstanceSetBuffer("color", new Float32Array(colors), 4, true);
+    mesh.thinInstanceRefreshBoundingInfo();
+    if (castShadow) {
+      this.shadowGenerator.addShadowCaster(mesh);
+    }
+  }
+
   private buildVoxelWorld(): void {
     const groundSize = 60;
     const halfSize = groundSize / 2;
-    const seed = 42; // Same seed from server
+    const seed = WORLD_SEED;
     const rng = new SeededRandom(seed);
 
     this.voxelTex = this.createVoxelTexture();
@@ -412,10 +431,7 @@ export class Game {
     const groundWood = createVertexColoredBox("groundWood", 1, 0.5, 1, woodColor, dirtColor);
 
     // Share the same bevel texture & matte clay material
-    const groundMat = new StandardMaterial("groundMat", this.scene);
-    groundMat.diffuseTexture = voxelTex;
-    groundMat.diffuseColor = new Color3(1.0, 1.0, 1.0);
-    groundMat.specularColor = new Color3(0, 0, 0);
+    const groundMat = this.createMatteMaterial("groundMat", voxelTex);
 
     groundGrassEven.material = groundMat;
     groundGrassOdd.material = groundMat;
@@ -576,36 +592,15 @@ export class Game {
     }
 
     // Set buffers for the ground meshes
-    groundGrassEven.thinInstanceSetBuffer("matrix", new Float32Array(groundGrassEvenMatrices), 16, true);
-    groundGrassEven.thinInstanceSetBuffer("color", new Float32Array(groundGrassEvenColors), 4, true);
-    groundGrassEven.thinInstanceRefreshBoundingInfo();
-
-    groundGrassOdd.thinInstanceSetBuffer("matrix", new Float32Array(groundGrassOddMatrices), 16, true);
-    groundGrassOdd.thinInstanceSetBuffer("color", new Float32Array(groundGrassOddColors), 4, true);
-    groundGrassOdd.thinInstanceRefreshBoundingInfo();
-
-    groundRoad.thinInstanceSetBuffer("matrix", new Float32Array(groundRoadMatrices), 16, true);
-    groundRoad.thinInstanceSetBuffer("color", new Float32Array(groundRoadColors), 4, true);
-    groundRoad.thinInstanceRefreshBoundingInfo();
-
-    groundStone.thinInstanceSetBuffer("matrix", new Float32Array(groundStoneMatrices), 16, true);
-    groundStone.thinInstanceSetBuffer("color", new Float32Array(groundStoneColors), 4, true);
-    groundStone.thinInstanceRefreshBoundingInfo();
-
-    groundWood.thinInstanceSetBuffer("matrix", new Float32Array(groundWoodMatrices), 16, true);
-    groundWood.thinInstanceSetBuffer("color", new Float32Array(groundWoodColors), 4, true);
-    groundWood.thinInstanceRefreshBoundingInfo();
+    this.applyThinInstances(groundGrassEven, groundGrassEvenMatrices, groundGrassEvenColors);
+    this.applyThinInstances(groundGrassOdd, groundGrassOddMatrices, groundGrassOddColors);
+    this.applyThinInstances(groundRoad, groundRoadMatrices, groundRoadColors);
+    this.applyThinInstances(groundStone, groundStoneMatrices, groundStoneColors);
+    this.applyThinInstances(groundWood, groundWoodMatrices, groundWoodColors);
 
     // Set buffers for the tree raised grass cubes
-    grassCubeEven.thinInstanceSetBuffer("matrix", new Float32Array(grassCubeEvenMatrices), 16, true);
-    grassCubeEven.thinInstanceSetBuffer("color", new Float32Array(grassCubeEvenColors), 4, true);
-    grassCubeEven.thinInstanceRefreshBoundingInfo();
-    this.shadowGenerator.addShadowCaster(grassCubeEven);
-
-    grassCubeOdd.thinInstanceSetBuffer("matrix", new Float32Array(grassCubeOddMatrices), 16, true);
-    grassCubeOdd.thinInstanceSetBuffer("color", new Float32Array(grassCubeOddColors), 4, true);
-    grassCubeOdd.thinInstanceRefreshBoundingInfo();
-    this.shadowGenerator.addShadowCaster(grassCubeOdd);
+    this.applyThinInstances(grassCubeEven, grassCubeEvenMatrices, grassCubeEvenColors, true);
+    this.applyThinInstances(grassCubeOdd, grassCubeOddMatrices, grassCubeOddColors, true);
 
 
     // --- Town Square Central Fountain Rim ---
@@ -906,39 +901,18 @@ export class Game {
     // --- Create Town Square base meshes and assign materials ---
     const stoneBase = MeshBuilder.CreateBox("stoneBase", { width: 1.0, height: 1.0, depth: 1.0 }, this.scene);
     stoneBase.receiveShadows = true;
-    const stoneMat = new StandardMaterial("stoneMat", this.scene);
-    stoneMat.diffuseTexture = voxelTex;
-    stoneMat.diffuseColor = new Color3(1.0, 1.0, 1.0);
-    stoneMat.specularColor = new Color3(0, 0, 0); // Matte clay
-    stoneBase.material = stoneMat;
-    stoneBase.thinInstanceSetBuffer("matrix", new Float32Array(stoneMatrices), 16, true);
-    stoneBase.thinInstanceSetBuffer("color", new Float32Array(stoneColors), 4, true);
-    stoneBase.thinInstanceRefreshBoundingInfo();
-    this.shadowGenerator.addShadowCaster(stoneBase);
+    stoneBase.material = this.createMatteMaterial("stoneMat", voxelTex);
+    this.applyThinInstances(stoneBase, stoneMatrices, stoneColors, true);
 
     const woodBase = MeshBuilder.CreateBox("woodBase", { width: 1.0, height: 1.0, depth: 1.0 }, this.scene);
     woodBase.receiveShadows = true;
-    const woodMat = new StandardMaterial("woodMat", this.scene);
-    woodMat.diffuseTexture = voxelTex;
-    woodMat.diffuseColor = new Color3(1.0, 1.0, 1.0);
-    woodMat.specularColor = new Color3(0, 0, 0); // Matte clay
-    woodBase.material = woodMat;
-    woodBase.thinInstanceSetBuffer("matrix", new Float32Array(woodMatrices), 16, true);
-    woodBase.thinInstanceSetBuffer("color", new Float32Array(woodColors), 4, true);
-    woodBase.thinInstanceRefreshBoundingInfo();
-    this.shadowGenerator.addShadowCaster(woodBase);
+    woodBase.material = this.createMatteMaterial("woodMat", voxelTex);
+    this.applyThinInstances(woodBase, woodMatrices, woodColors, true);
 
     const roofBase = MeshBuilder.CreateBox("roofBase", { width: 1.0, height: 1.0, depth: 1.0 }, this.scene);
     roofBase.receiveShadows = true;
-    const roofMat = new StandardMaterial("roofMat", this.scene);
-    roofMat.diffuseTexture = voxelTex;
-    roofMat.diffuseColor = new Color3(1.0, 1.0, 1.0);
-    roofMat.specularColor = new Color3(0, 0, 0); // Matte clay
-    roofBase.material = roofMat;
-    roofBase.thinInstanceSetBuffer("matrix", new Float32Array(roofMatrices), 16, true);
-    roofBase.thinInstanceSetBuffer("color", new Float32Array(roofColors), 4, true);
-    roofBase.thinInstanceRefreshBoundingInfo();
-    this.shadowGenerator.addShadowCaster(roofBase);
+    roofBase.material = this.createMatteMaterial("roofMat", voxelTex);
+    this.applyThinInstances(roofBase, roofMatrices, roofColors, true);
 
     // ── Pool water materials (Double-layered flat pool with parallax caustics) ──
     const poolMat = new StandardMaterial("poolMat", this.scene);
@@ -988,9 +962,7 @@ export class Game {
     glassMat.emissiveColor = new Color3(0.05, 0.12, 0.20); // Soft blue glow
     glassMat.specularColor = new Color3(0, 0, 0); // Matte clay
     glassBase.material = glassMat;
-    glassBase.thinInstanceSetBuffer("matrix", new Float32Array(glassMatrices), 16, true);
-    glassBase.thinInstanceSetBuffer("color", new Float32Array(glassColors), 4, true);
-    glassBase.thinInstanceRefreshBoundingInfo();
+    this.applyThinInstances(glassBase, glassMatrices, glassColors);
 
     // Helper to assign vertex colors for realistic door details
     const assignVertexColor = (mesh: Mesh, r: number, g: number, b: number) => {
@@ -1065,44 +1037,19 @@ export class Game {
     doorBase.name = "doorBase";
     doorBase.receiveShadows = true;
 
-    const doorMat = new StandardMaterial("doorMat", this.scene);
-    doorMat.diffuseTexture = voxelTex;
-    doorMat.diffuseColor = new Color3(1.0, 1.0, 1.0);
-    doorMat.specularColor = new Color3(0, 0, 0); // Matte clay
-    doorBase.material = doorMat;
-
-    doorBase.thinInstanceSetBuffer("matrix", new Float32Array(doorMatrices), 16, true);
-    doorBase.thinInstanceSetBuffer("color", new Float32Array(doorColors), 4, true);
-    doorBase.thinInstanceRefreshBoundingInfo();
-    this.shadowGenerator.addShadowCaster(doorBase);
-
+    doorBase.material = this.createMatteMaterial("doorMat", voxelTex);
+    this.applyThinInstances(doorBase, doorMatrices, doorColors, true);
 
     // 3. Generate BORDER PINE TREES using Voxel instances
-    // Trunk mesh (1x1x1 solid cube)
     const trunkBase = MeshBuilder.CreateBox("trunkBase", { width: 1.0, height: 1.0, depth: 1.0 }, this.scene);
     trunkBase.receiveShadows = true;
-    const trunkMat = new StandardMaterial("trunkMat", this.scene);
-    trunkMat.diffuseTexture = voxelTex;
-    trunkMat.diffuseColor = new Color3(1.0, 1.0, 1.0);
-    trunkMat.specularColor = new Color3(0, 0, 0); // Matte clay
-    trunkBase.material = trunkMat;
-    trunkBase.thinInstanceSetBuffer("matrix", new Float32Array(trunkMatrices), 16, true);
-    trunkBase.thinInstanceSetBuffer("color", new Float32Array(trunkColors), 4, true);
-    trunkBase.thinInstanceRefreshBoundingInfo();
-    this.shadowGenerator.addShadowCaster(trunkBase);
+    trunkBase.material = this.createMatteMaterial("trunkMat", voxelTex);
+    this.applyThinInstances(trunkBase, trunkMatrices, trunkColors, true);
 
-    // Leaves mesh (1x1x1 solid cube)
     const leavesCubeBase = MeshBuilder.CreateBox("leavesCubeBase", { width: 1.0, height: 1.0, depth: 1.0 }, this.scene);
     leavesCubeBase.receiveShadows = true;
-    const leavesMat = new StandardMaterial("leavesMat", this.scene);
-    leavesMat.diffuseTexture = voxelTex;
-    leavesMat.diffuseColor = new Color3(1.0, 1.0, 1.0);
-    leavesMat.specularColor = new Color3(0, 0, 0); // Matte clay
-    leavesCubeBase.material = leavesMat;
-    leavesCubeBase.thinInstanceSetBuffer("matrix", new Float32Array(leavesMatrices), 16, true);
-    leavesCubeBase.thinInstanceSetBuffer("color", new Float32Array(leavesColors), 4, true);
-    leavesCubeBase.thinInstanceRefreshBoundingInfo();
-    this.shadowGenerator.addShadowCaster(leavesCubeBase);
+    leavesCubeBase.material = this.createMatteMaterial("leavesMat", voxelTex);
+    this.applyThinInstances(leavesCubeBase, leavesMatrices, leavesColors, true);
   }
 
   private async connectToServer(): Promise<void> {
@@ -1602,41 +1549,20 @@ export class Game {
 
         if (inputX !== 0 || inputZ !== 0) {
           this.sendInputToServer(); // Update server if camera rotates while walking
-          
-          // Movement relative to current camera yaw angle
+
           const cameraYaw = -this.camera.alpha - Math.PI / 2;
-          const fwdX = Math.sin(cameraYaw);
-          const fwdZ = Math.cos(cameraYaw);
-          const rgtX = Math.cos(cameraYaw);
-          const rgtZ = -Math.sin(cameraYaw);
+          const move = computeMovementDirection(inputX, inputZ, cameraYaw);
 
-          let dx = fwdX * inputZ + rgtX * inputX;
-          let dz = fwdZ * inputZ + rgtZ * inputX;
-
-          const length = Math.sqrt(dx * dx + dz * dz);
-          if (length > 0) {
-            dx /= length;
-            dz /= length;
-            myAvatar.targetYaw = Math.atan2(dx, dz);
+          if (move.dx !== 0 || move.dz !== 0) {
+            myAvatar.targetYaw = move.yaw;
           }
 
-          const speed = 6.0; // Same speed limit as server
-          const newX = this.predictedPosition.x + dx * speed * dt;
-          const newZ = this.predictedPosition.z + dz * speed * dt;
-
-          if (!this.collidesWithWorld(newX, newZ)) {
-            this.predictedPosition.x = newX;
-            this.predictedPosition.z = newZ;
-          } else {
-            // Try sliding along X
-            if (!this.collidesWithWorld(newX, this.predictedPosition.z)) {
-              this.predictedPosition.x = newX;
-            }
-            // Try sliding along Z
-            else if (!this.collidesWithWorld(this.predictedPosition.x, newZ)) {
-              this.predictedPosition.z = newZ;
-            }
-          }
+          const result = applySlidingMovement(
+            this.predictedPosition.x, this.predictedPosition.z,
+            move.dx, move.dz, dt, PLAYER_SPEED
+          );
+          this.predictedPosition.x = result.x;
+          this.predictedPosition.z = result.z;
         }
       }
     }
@@ -1777,66 +1703,4 @@ export class Game {
     return false;
   }
 
-  private isCellSolid(gx: number, gz: number): boolean {
-    // 1. Fountain (7x7 center: gx and gz from -3 to 3)
-    if (gx >= -3 && gx <= 3 && gz >= -3 && gz <= 3) {
-      return true;
-    }
-
-    // 2. NE Building (center gx=14, gz=14)
-    if (gx >= 11 && gx <= 17 && gz >= 11 && gz <= 17) {
-      if (gx === 14 && gz === 11) return false; // Doorway on South side
-      if (gx >= 12 && gx <= 16 && gz >= 12 && gz <= 16) return false; // Interior
-      return true; // Wall
-    }
-
-    // 3. NW Building (center gx=-14, gz=14)
-    if (gx >= -17 && gx <= -11 && gz >= 11 && gz <= 17) {
-      if (gx === -14 && gz === 11) return false; // Doorway on South side
-      if (gx >= -16 && gx <= -12 && gz >= 12 && gz <= 16) return false; // Interior
-      return true; // Wall
-    }
-
-    // 4. SE Building (center gx=14, gz=-14)
-    if (gx >= 11 && gx <= 17 && gz >= -17 && gz <= -11) {
-      if (gx === 14 && gz === -11) return false; // Doorway on North side
-      if (gx >= 12 && gx <= 16 && gz >= -16 && gz <= -12) return false; // Interior
-      return true; // Wall
-    }
-
-    // 5. SW Building (center gx=-14, gz=-14)
-    if (gx >= -17 && gx <= -11 && gz >= -17 && gz <= -11) {
-      if (gx === -14 && gz === -11) return false; // Doorway on North side
-      if (gx >= -16 && gx <= -12 && gz >= -16 && gz <= -12) return false; // Interior
-      return true; // Wall
-    }
-
-    return false;
-  }
-
-  private collidesWithWorld(px: number, pz: number): boolean {
-    const boundary = 27.8;
-    if (px < -boundary || px > boundary || pz < -boundary || pz > boundary) {
-      return true;
-    }
-
-    const cellX = Math.floor(px);
-    const cellZ = Math.floor(pz);
-    const radius = 0.25;
-
-    for (let gx = cellX - 1; gx <= cellX + 1; gx++) {
-      for (let gz = cellZ - 1; gz <= cellZ + 1; gz++) {
-        if (this.isCellSolid(gx, gz)) {
-          const cx = Math.max(gx, Math.min(px, gx + 1));
-          const cz = Math.max(gz, Math.min(pz, gz + 1));
-          const dx = px - cx;
-          const dz = pz - cz;
-          if (dx * dx + dz * dz < radius * radius) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
-  }
 }
