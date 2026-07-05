@@ -112,7 +112,7 @@ ipcMain.handle('server:get-state', () => {
   };
 });
 
-ipcMain.handle('server:start', async () => {
+async function startServer() {
   if (serverStatus !== 'offline') return { success: false, error: 'Server is already running or starting.' };
   
   logToUI('[System] Checking port 2567 compatibility...');
@@ -137,10 +137,19 @@ ipcMain.handle('server:start', async () => {
   try {
     serverProcess = spawn(npmCmd, ['run', 'dev'], spawnOptions);
   } catch (err) {
-    logToUI(`[System Error] Failed to launch server process: ${err.message}`);
+    logToUI(`[System Error] Failed to launch server process: ${err.message}`, true);
     setServerStatus('offline');
     return { success: false, error: err.message };
   }
+
+  // Handle asynchronous spawn failures (e.g. npm not found / ENOENT), which are
+  // emitted as 'error' events rather than thrown synchronously above.
+  serverProcess.on('error', (err) => {
+    logToUI(`[System Error] Server process error: ${err.message}`, true);
+    serverProcess = null;
+    setServerStatus('offline');
+    serverStartTime = null;
+  });
 
   // Handle stdout
   serverProcess.stdout.on('data', (data) => {
@@ -164,7 +173,9 @@ ipcMain.handle('server:start', async () => {
   startPortMonitoring(2567);
 
   return { success: true };
-});
+}
+
+ipcMain.handle('server:start', () => startServer());
 
 ipcMain.handle('server:stop', async () => {
   if (serverStatus === 'offline') return { success: false, error: 'Server is already offline.' };
@@ -202,7 +213,7 @@ ipcMain.handle('server:restart', async () => {
     // Wait briefly for ports to clear
     await new Promise(r => setTimeout(r, 1000));
   }
-  return ipcMain.getHandler('server:start')();
+  return startServer();
 });
 
 async function launchClientProcess(openBrowser = true) {
@@ -238,6 +249,13 @@ async function launchClientProcess(openBrowser = true) {
     setClientStatus('offline');
     return { success: false, error: err.message };
   }
+
+  // Handle asynchronous spawn failures (emitted as 'error' events, not thrown).
+  clientProcess.on('error', (err) => {
+    logToUI(`[System Error] Client process error: ${err.message}`, true);
+    clientProcess = null;
+    setClientStatus('offline');
+  });
 
   clientProcess.stdout.on('data', (data) => {
     // We can redirect client logs to the terminal or ignore. Let's print a subset or log gently
